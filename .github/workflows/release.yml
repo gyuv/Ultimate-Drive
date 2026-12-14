@@ -32,6 +32,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - name: Electron binary (the Windows icon test reads electron.exe)
+        run: node node_modules/electron/install.js
       - name: FUSE + rclone (Linux real-mount test)
         if: runner.os == 'Linux'
         run: |
