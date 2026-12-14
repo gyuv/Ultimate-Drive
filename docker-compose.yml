@@ -1,0 +1,21 @@
+# docker compose up -d   →  open http://<this-machine>:8090 on your phone
+services:
+  ultimate-drive:
+    image: ghcr.io/gyuv/ultimate-drive:latest
+    build: .
+    container_name: ultimate-drive
+    restart: unless-stopped
+    ports:
+      - "8090:8090"   # web app (PWA)
+      - "8091:8091"   # WebDAV (map as a network drive)
+    environment:
+      UD_USER: admin
+      UD_PASSWORD: change-me-please   # required: at least 8 characters
+      # TELEDISCO_API_ID: "1234567"   # optional: your my.telegram.org key (can also be typed in the web app)
+      # TELEDISCO_API_HASH: "0123456789abcdef0123456789abcdef"
+      # UD_MOUNT: /mnt/ultimatedrive  # optional: also FUSE-mount inside the container (needs the 3 lines below)
+    volumes:
+      - ./ud-data:/data
+    # devices: ["/dev/fuse"]
+    # cap_add: ["SYS_ADMIN"]
+    # security_opt: ["apparmor:unconfined"]

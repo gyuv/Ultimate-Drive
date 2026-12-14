@@ -1,0 +1,22 @@
+# systemd unit for the headless server (Linux, Raspberry Pi, NAS).
+#   sudo cp deploy/ultimate-drive.service /etc/systemd/system/
+#   sudo systemctl edit ultimate-drive   # set User=, WorkingDirectory= and UD_PASSWORD
+#   sudo systemctl enable --now ultimate-drive
+[Unit]
+Description=Ultimate Drive (Telegram as a drive) - web app + WebDAV server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ultimatedrive
+WorkingDirectory=/opt/ultimate-drive
+Environment=UD_PORT=8090
+Environment=UD_DAV_PORT=8091
+Environment=UD_PASSWORD=change-me-please
+ExecStart=/usr/bin/node /opt/ultimate-drive/server.js
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

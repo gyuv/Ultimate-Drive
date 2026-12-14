@@ -1,0 +1,138 @@
+name: Build & Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+    branches: ['main', 'claude/**']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to (re)publish, e.g. v1.0.0 (leave empty for a test build only)'
+        required: false
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Electron binary (the Windows icon test reads electron.exe)
+        run: node node_modules/electron/install.js
+      - name: FUSE + rclone (Linux real-mount test)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y fuse3
+          node build/fetch-rclone.js
+      - run: npm test
+      - run: node build/check-wiring.js
+
+  desktop:
+    name: Desktop (${{ matrix.name }})
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows, os: windows-latest, args: '--win --x64', fetch: '--platform win32 --arch x64' }
+          - { name: macos,   os: macos-latest,   args: '--mac',       fetch: '' }
+          - { name: linux,   os: ubuntu-latest,  args: '--linux --x64', fetch: '--platform linux --arch x64' }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Bundle rclone (and WinFsp on Windows)
+        if: matrix.name != 'macos'
+        run: node build/fetch-rclone.js ${{ matrix.fetch }}
+      - name: Build macOS (x64 + arm64, each with its own rclone)
+        if: matrix.name == 'macos'
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+        run: |
+          node build/fetch-rclone.js --platform darwin --arch arm64
+          npx electron-builder --mac --arm64 --publish never
+          node build/fetch-rclone.js --platform darwin --arch x64
+          npx electron-builder --mac --x64 --publish never
+      - name: Build
+        if: matrix.name != 'macos'
+        run: npx electron-builder ${{ matrix.args }} --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.name }}
+          if-no-files-found: error
+          path: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*.zip
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.tar.gz
+
+  server:
+    name: Server package + Docker image
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: node build/pack-server.js
+      - uses: actions/upload-artifact@v4
+        with: { name: server, path: release/*, if-no-files-found: error }
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to GHCR
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
+        uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: '${{ github.actor }}', password: '${{ secrets.GITHUB_TOKEN }}' }
+      - name: Image name (lowercase)
+        id: img
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.tag != '' }}
+          tags: |
+            ${{ steps.img.outputs.name }}:latest
+            ${{ steps.img.outputs.name }}:${{ github.ref_type == 'tag' && github.ref_name || inputs.tag || 'dev' }}
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
+    needs: [desktop, server]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - name: Checksums
+        run: cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Release notes
+        run: |
+          TAG="${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          if [ -f "docs/releases/$TAG.md" ]; then cp "docs/releases/$TAG.md" notes.md; else echo "Ultimate Drive $TAG" > notes.md; fi
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: Ultimate Drive ${{ env.TAG }}
+          body_path: notes.md
+          files: out/*
+          make_latest: true
