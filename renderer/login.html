@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070b12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/assets/icon.png">
+<title>Ultimate Drive — sign in</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="login-web">
+<main>
+  <section class="tela">
+    <div class="marca grande"><img src="/assets/icon.png" alt=""><div><b>Ultimate Drive</b><small>Telegram as a drive — anywhere</small></div></div>
+    <form class="cartao" id="form">
+      <h2>Sign in to this Ultimate Drive</h2>
+      <p class="dica">Use the user and password set on the computer or server running Ultimate Drive (Options → Remote access, or <code>--password</code>).</p>
+      <label>User<input id="user" autocomplete="username" value="admin"></label>
+      <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+      <p class="erro-inline oculto" id="erro"></p>
+      <div class="acoes"><button class="prim" type="submit">Sign in</button></div>
+    </form>
+  </section>
+</main>
+<script src="/login.js"></script>
+</body>
+</html>

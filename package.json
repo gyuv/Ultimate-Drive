@@ -1,0 +1,180 @@
+{
+  "name": "ultimate-drive",
+  "version": "1.0.0",
+  "description": "Ultimate Drive - use Telegram as an unlimited drive on Windows, macOS, Linux, Android and iOS",
+  "main": "main.js",
+  "author": {
+    "name": "gyuv",
+    "email": "gyuv@users.noreply.github.com"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "server": "node server.js",
+    "test": "node test/test-envio-cifra.js && node test/test-sync.js && node test/test-pastas.js && node test/test-login-cache.js && node test/test-icones.js && node test/test-parent-folder.js && node test/test-atualizacao.js && node test/test-drive.js && node test/test-web-gateway.js",
+    "test:ui": "electron build/verify-login-flow.js && electron build/verify-update-banner.js",
+    "fetch:rclone": "node build/fetch-rclone.js",
+    "clean": "node build/limpar.js",
+    "dist": "electron-builder --publish never",
+    "dist:win": "node build/fetch-rclone.js --platform win32 --arch x64 && electron-builder --win --x64 --publish never",
+    "dist:mac": "electron-builder --mac --publish never",
+    "dist:linux": "node build/fetch-rclone.js --platform linux --arch x64 && electron-builder --linux --x64 --publish never",
+    "dist:server": "node build/pack-server.js"
+  },
+  "build": {
+    "appId": "io.github.gyuv.ultimatedrive",
+    "productName": "Ultimate Drive",
+    "copyright": "Ultimate Drive by gyuv - based on Tele2Drive (dimzfrantic) and Xerife TeleDisco (Xerife Tech)",
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**",
+      "renderer/**",
+      "assets/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "vendor",
+        "to": "vendor",
+        "filter": [
+          "rclone",
+          "rclone.exe",
+          "winfsp.msi",
+          "LICENSE*",
+          "README-rclone.txt"
+        ]
+      }
+    ],
+    "compression": "maximum",
+    "npmRebuild": false,
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "include": "build/installer.nsh",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Ultimate Drive",
+      "artifactName": "UltimateDrive-${version}-windows-${arch}-setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "UltimateDrive-${version}-windows-${arch}-portable.${ext}"
+    },
+    "artifactName": "UltimateDrive-${version}-${os}-${arch}.${ext}",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "gyuv",
+        "repo": "Ultimate-Drive"
+      }
+    ],
+    "mac": {
+      "icon": "assets/icon.png",
+      "category": "public.app-category.utilities",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "identity": null,
+      "hardenedRuntime": false,
+      "artifactName": "UltimateDrive-${version}-macos-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "Ultimate Drive ${version}"
+    },
+    "linux": {
+      "icon": "assets/icon-512.png",
+      "category": "Utility",
+      "maintainer": "gyuv <gyuv@users.noreply.github.com>",
+      "synopsis": "Telegram as an unlimited drive",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "tar.gz",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "UltimateDrive-${version}-linux-${arch}.${ext}",
+      "executableName": "ultimate-drive",
+      "syncDesktopName": true
+    },
+    "deb": {
+      "depends": [
+        "fuse3",
+        "libnotify4",
+        "libxtst6",
+        "libnss3"
+      ]
+    }
+  },
+  "dependencies": {
+    "big-integer": "^1.6.52",
+    "qrcode": "^1.5.4",
+    "telegram": "^2.26.22"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "productName": "Ultimate Drive",
+  "homepage": "https://github.com/gyuv/Ultimate-Drive",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gyuv/Ultimate-Drive.git"
+  },
+  "variant": "public",
+  "bin": {
+    "ultimate-drive-server": "server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "desktopName": "ultimate-drive.desktop"
+}
