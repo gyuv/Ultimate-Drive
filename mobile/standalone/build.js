@@ -8,7 +8,7 @@ const outDir = path.join(root, 'mobile', 'www');
 fs.mkdirSync(outDir, { recursive: true });
 
 // Copy renderer UI + assets into mobile/www/
-for (const f of ['index.html', 'style.css', 'app.js', 'files.js']) {
+for (const f of ['index.html', 'style.css', 'app.js', 'files.js', 'manifest.webmanifest']) {
   fs.copyFileSync(path.join(root, 'renderer', f), path.join(outDir, f));
 }
 fs.mkdirSync(path.join(outDir, 'assets'), { recursive: true });
