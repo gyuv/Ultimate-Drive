@@ -183,24 +183,34 @@ class Mounter {
       '--webdav-vendor=other',
       `--temp-dir=${tmpRclone}`,
       ...(comCache ? ['--vfs-cache-mode=full', `--vfs-cache-max-size=${cacheSizeGB || 10}G`, '--vfs-cache-max-age=168h', '--vfs-write-back=3s'] : ['--vfs-cache-mode=off']),
-      '--vfs-read-chunk-size=16M', '--vfs-read-chunk-size-limit=256M', '--buffer-size=1M',
-      '--dir-cache-time=10s', '--poll-interval=0', '--timeout=2h', '--contimeout=30s',
-      '--low-level-retries=20', '--transfers=2', `--cache-dir=${this.cacheDir}`,
+      `--vfs-read-chunk-size=${IS_MAC ? '4M' : '16M'}`,
+      `--vfs-read-chunk-size-limit=${IS_MAC ? '64M' : '256M'}`,
+      `--buffer-size=${IS_MAC ? '512K' : '1M'}`,
+      `--dir-cache-time=${IS_MAC ? '60s' : '10s'}`,
+      '--poll-interval=0', '--timeout=2h', '--contimeout=30s',
+      '--low-level-retries=20', `--transfers=${IS_MAC ? '1' : '2'}`, `--cache-dir=${this.cacheDir}`,
       `--volname=${label || 'Ultimate Drive'}`, '--log-level=NOTICE', '--no-checksum',
       `--config=${this._emptyConf()}`,
     ] };
   }
 
-  /** macOS / Linux: rclone mount (FUSE) or, on macOS without FUSE, rclone nfsmount (built-in NFS client). */
+  /** macOS / Linux: rclone mount (FUSE) or, on macOS without FUSE, native mount_webdav (lightweight, no kernel NFS hang). */
   async _mountUnix({ mountPoint, port, token, label, cacheSizeGB, comCache }) {
-    if (!this.hasRclone()) throw new Error(`rclone was not found (looked for ${this.rclonePath}). Install it from https://rclone.org/downloads/ or put it on your PATH. Meanwhile, use the WebDAV address shown in Options → Remote access.`);
     fs.mkdirSync(this.cacheDir, { recursive: true });
     fs.mkdirSync(mountPoint, { recursive: true });
     if (await isMountPoint(mountPoint)) throw new Error(`${mountPoint} is already a mount point. Unmount it first or pick another folder.`);
-    const useNfs = IS_MAC && !fuseAvailable();
+    if (IS_MAC && !fuseAvailable()) {
+      throw new Error('macFUSE or FUSE-T is required to mount a folder in Finder safely on macOS. Use the Files tab in Ultimate Drive, or install FUSE-T / macFUSE.');
+    }
+    if (!this.hasRclone()) throw new Error(`rclone was not found (looked for ${this.rclonePath}). Install it from https://rclone.org/downloads/ or put it on your PATH. Meanwhile, use the WebDAV address shown in Options → Remote access.`);
+    const useNfs = false;
     if (!IS_MAC && !fuseAvailable()) throw new Error('FUSE is not available. Install it first: sudo apt install fuse3   (Fedora: sudo dnf install fuse3, Arch: sudo pacman -S fuse3).');
     const { tmpRclone, args } = this._rcloneArgs({ port, token, cacheSizeGB, comCache, label });
-    const all = [useNfs ? 'nfsmount' : 'mount', ':webdav:', mountPoint, ...args, ...(IS_MAC && !useNfs ? ['--noappledouble', '--noapplexattr'] : [])];
+    const macFlags = IS_MAC ? [
+      '--noappledouble', '--noapplexattr',
+      ...(useNfs ? ['--daemon-timeout=15s', '--attr-timeout=5s', '--nfs-cache-type=memory', '--nfs-cache-handle-limit=10000'] : []),
+    ] : [];
+    const all = [useNfs ? 'nfsmount' : 'mount', ':webdav:', mountPoint, ...args, ...macFlags];
     this.log('Mounting with rclone', useNfs ? '(NFS, no macFUSE needed)' : '(FUSE)', 'at', mountPoint);
     const proc = spawn(this.rclonePath, all, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, TMPDIR: tmpRclone } });
     this.proc = proc;
@@ -217,6 +227,16 @@ class Mounter {
     }
     await this.unmount();
     throw new Error('Timed out waiting for the drive to appear. ' + lastErr);
+  }
+
+  async _mountWebdavMac({ mountPoint, port, token, label }) {
+    this.log('Mounting with native macOS WebDAV at', mountPoint);
+    const url = `http://127.0.0.1:${port}/`;
+    const r = await this._run('/sbin/mount_webdav', ['-S', '-v', label || 'Ultimate Drive', url, mountPoint]);
+    if (!r.ok) throw new Error('Could not mount WebDAV drive: ' + r.out.trim());
+    this.mode = 'webdav';
+    this.letter = mountPoint;
+    return { mode: 'webdav', letter: mountPoint };
   }
 
   _run(cmd, args) {
@@ -236,10 +256,17 @@ class Mounter {
     if (!IS_WIN) {
       const p = this.proc; this.proc = null; this.mode = null; this.letter = null;
       if (letter) {
-        if (IS_MAC) await this._run('umount', [letter]);
-        else { const r = await this._run('fusermount3', ['-uz', letter]); if (!r.ok) await this._run('fusermount', ['-uz', letter]); }
+        if (IS_MAC) {
+          let r = await this._run('umount', [letter]);
+          if (!r.ok) r = await this._run('diskutil', ['unmount', 'force', letter]);
+          if (!r.ok) await this._run('umount', ['-f', letter]);
+        } else { const r = await this._run('fusermount3', ['-uz', letter]); if (!r.ok) await this._run('fusermount', ['-uz', letter]); }
       }
-      if (p) { try { p.kill('SIGTERM'); } catch {} }
+      if (p) {
+        try { p.kill('SIGTERM'); } catch {}
+        await sleep(300);
+        try { if (p.exitCode === null) p.kill('SIGKILL'); } catch {}
+      }
       return;
     }
     if (this.mode === 'netuse' && letter) await this._run('net', ['use', `${letter}:`, '/delete', '/y']);

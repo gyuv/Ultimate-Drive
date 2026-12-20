@@ -115,12 +115,47 @@ jobs:
             ${{ steps.img.outputs.name }}:latest
             ${{ steps.img.outputs.name }}:${{ github.ref_type == 'tag' && github.ref_name || inputs.tag || 'dev' }}
 
+  android:
+    name: Android & Android TV (APK)
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: 'temurin', java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      - name: Build universal Android + Android TV APK
+        working-directory: mobile/android
+        run: |
+          gradle assembleDebug --no-daemon
+          mkdir -p out
+          cp app/build/outputs/apk/debug/app-debug.apk out/UltimateDrive-android-phone-tv.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: mobile/android/out/*.apk, if-no-files-found: error }
+
+  ios:
+    name: iOS (unsigned IPA)
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned iOS app
+        working-directory: mobile/ios
+        run: |
+          xcodebuild -project UltimateDrive.xcodeproj -scheme UltimateDrive -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR=build clean build
+          mkdir -p Payload out
+          cp -R build/UltimateDrive.app Payload/
+          zip -qr out/UltimateDrive-ios-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: ios, path: mobile/ios/out/*.ipa, if-no-files-found: error }
+
   release:
     name: Publish GitHub Release
-    # publish even if one desktop build (e.g. macOS, when no Mac runner is available) did not finish:
+    # publish even if one desktop/mobile build did not finish:
     # the release then ships every package that was built
     if: ${{ !cancelled() && (startsWith(github.ref, 'refs/tags/v') || inputs.tag != '') && needs.server.result == 'success' }}
-    needs: [desktop, server]
+    needs: [desktop, server, android, ios]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -130,6 +165,12 @@ jobs:
         with: { path: out, pattern: 'desktop-*', merge-multiple: true }
       - uses: actions/download-artifact@v4
         with: { path: out, name: server }
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { path: out, name: android }
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { path: out, name: ios }
       - name: Checksums
         run: cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: Release notes

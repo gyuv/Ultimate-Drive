@@ -18,6 +18,11 @@ const hrefOf = (p, isDir) => {
 
 const MIME = { '.txt': 'text/plain', '.html': 'text/html', '.json': 'application/json', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp', '.mp4': 'video/mp4', '.mkv': 'video/x-matroska', '.mp3': 'audio/mpeg', '.pdf': 'application/pdf', '.zip': 'application/zip' };
 
+const isMacJunk = (p) => {
+  const b = baseOf(p);
+  return b === '.DS_Store' || b.startsWith('._') || b === '.Spotlight-V100' || b === '.fseventsd' || b === '.Trashes' || b === '.TemporaryItems' || b === '.metadata_never_index';
+};
+
 const tagParte = (x) => (x.chat ? `${x.chat.type[0]}${x.chat.id || ''}.${x.msgId}` : x.msgId);
 
 class DriveServer {
@@ -81,9 +86,18 @@ class DriveServer {
   async _handle(req, res) {
     if (this.token) {
       const auth = req.headers.authorization || '';
-      if (auth !== `Bearer ${this.token}`) { res.writeHead(401, { 'WWW-Authenticate': 'Bearer' }); return res.end(); }
+      const basic = 'Basic ' + Buffer.from(`drive:${this.token}`).toString('base64');
+      const isLocalWebdavFs = req.socket && (req.socket.remoteAddress === '127.0.0.1' || req.socket.remoteAddress === '::1') && /^WebDAVFS\//i.test(req.headers['user-agent'] || '');
+      if (!isLocalWebdavFs && auth !== `Bearer ${this.token}` && auth !== basic) {
+        res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Ultimate Drive"' });
+        return res.end();
+      }
     }
     const p = this._pathOf(req);
+    if (isMacJunk(p) && ['PUT', 'MKCOL', 'LOCK', 'PROPPATCH', 'MOVE', 'COPY'].includes(req.method)) {
+      if (req.method === 'PUT') await this._readBody(req);
+      res.writeHead(403); return res.end();
+    }
     res.setHeader('DAV', '1,2');
     res.setHeader('MS-Author-Via', 'DAV');
     switch (req.method) {
@@ -244,6 +258,12 @@ class DriveServer {
     const name = baseOf(p);
     const cl = req.headers['content-length'];
     const total = cl !== undefined && /^\d+$/.test(cl) ? Number(cl) : null;
+    if (total === 0) {
+      await this._readBody(req);
+      this.index.putFile(p, { size: 0, parts: [] });
+      res.writeHead(existing ? 204 : 201);
+      return res.end();
+    }
     const nPartes = total !== null ? Math.max(1, Math.ceil(total / PART_SIZE)) : null;
     const chave = this.ganchos.chaveCifra ? this.ganchos.chaveCifra() : null;
     const parts = [];

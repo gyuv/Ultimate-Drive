@@ -1,6 +1,6 @@
 {
   "name": "ultimate-drive",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Ultimate Drive - use Telegram as an unlimited drive on Windows, macOS, Linux, Android and iOS",
   "main": "main.js",
   "author": {

@@ -65,7 +65,7 @@ class Engine {
 
   async refreshLetters() { this._letters = await freeLetters(this.mounter.letter); this._emit(); return this._letters; }
 
-  _emit() { clearTimeout(this._emitT); this._emitT = setTimeout(() => this.onState(this.state()), 100); }
+  _emit() { clearTimeout(this._emitT); this._emitT = setTimeout(() => this.onState(this.state()), 250); }
 
   state() {
     const s = this.index.stats();
@@ -527,7 +527,7 @@ class Engine {
   _iniciarTimers() {
     this._pararTimers();
     this._parando = false;
-    this._tBusca = setInterval(() => { if (!this._sync) this.buscarMudancas().catch((e) => this.log('Change check failed:', e.message)); }, 60 * 1000);
+    this._tBusca = setInterval(() => { if (!this._sync) this.buscarMudancas().catch((e) => this.log('Change check failed:', e.message)); }, 120 * 1000);
     // sincronização automática: a cada X minutos ou todo dia num horário (Sincronizar > agenda)
     this._inicioTimers = Date.now();
     const auto = () => {
@@ -537,10 +537,10 @@ class Engine {
       this.sincronizar().catch(() => {});
     };
     this._tSync = setInterval(auto, 30 * 1000);
-    this._tSync1 = setTimeout(auto, 21 * 1000);
+    this._tSync1 = setTimeout(auto, 30 * 1000);
     const pastas = () => { if (!this._sync) this.cicloPastas(false).catch((e) => this.log('Folders:', e.errorMessage || e.message)); };
-    this._tPastas = setInterval(pastas, 2 * 60 * 1000);
-    this._tPastas1 = setTimeout(pastas, 10 * 1000);
+    this._tPastas = setInterval(pastas, 5 * 60 * 1000);
+    this._tPastas1 = setTimeout(pastas, 15 * 1000);
   }
 
   /** Pastas = canais: cria canais de pastas novas, detecta canais novos, traz o que chegou nos canais. */

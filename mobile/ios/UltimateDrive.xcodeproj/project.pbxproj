@@ -1,0 +1,160 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AA000001 /* UltimateDriveApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002 /* UltimateDriveApp.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		AA000002 /* UltimateDriveApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UltimateDriveApp.swift; sourceTree = "<group>"; };
+		AA000003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AA000004 /* UltimateDrive.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = UltimateDrive.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		AA000005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		AA000006 = {
+			isa = PBXGroup;
+			children = (
+				AA000007 /* UltimateDrive */,
+				AA000008 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AA000007 /* UltimateDrive */ = {
+			isa = PBXGroup;
+			children = (
+				AA000002 /* UltimateDriveApp.swift */,
+				AA000003 /* Info.plist */,
+			);
+			path = UltimateDrive;
+			sourceTree = "<group>";
+		};
+		AA000008 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AA000004 /* UltimateDrive.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AA000009 /* UltimateDrive */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA000010 /* Build configuration list for PBXNativeTarget "UltimateDrive" */;
+			buildPhases = (
+				AA000011 /* Sources */,
+				AA000005 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = UltimateDrive;
+			productName = UltimateDrive;
+			productReference = AA000004 /* UltimateDrive.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AA000012 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+			};
+			buildConfigurationList = AA000013 /* Build configuration list for PBXProject "UltimateDrive" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+			);
+			mainGroup = AA000006;
+			productRefGroup = AA000008 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AA000009 /* UltimateDrive */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AA000011 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA000001 /* UltimateDriveApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		AA000014 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		AA000015 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = UltimateDrive/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.gyuv.ultimatedrive;
+				PRODUCT_NAME = UltimateDrive;
+				SUPPORTED_PLATFORMS = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AA000010 /* Build configuration list for PBXNativeTarget "UltimateDrive" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA000015 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA000013 /* Build configuration list for PBXProject "UltimateDrive" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA000014 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = AA000012 /* Project object */;
+}

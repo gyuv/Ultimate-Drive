@@ -17,6 +17,8 @@ const { findRclone } = require('./src/platform');
 // single-instance lock, because that lock is keyed on the userData path.
 const VARIANTE = require('./package.json').variant || 'public';
 
+app.disableHardwareAcceleration();
+
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 
 // Versão portátil: guarda tudo ao lado do .exe
@@ -47,7 +49,7 @@ let engine = null;
 let quitting = false;
 let config = {};
 
-function send(ch, data) { if (win && !win.isDestroyed()) win.webContents.send(ch, data); }
+function send(ch, data) { if (win && !win.isDestroyed() && (ch !== 'estado' || win.isVisible())) win.webContents.send(ch, data); }
 
 function createWindow() {
   win = new BrowserWindow({
@@ -74,6 +76,7 @@ function createWindow() {
       quitting = true; app.exit(0);
     }, 2500));
   }
+  win.on('show', () => { if (engine) send('estado', engine.state()); });
   win.on('close', (e) => {
     if (quitting) return;
     e.preventDefault();
@@ -85,9 +88,13 @@ function createWindow() {
   });
 }
 
+let lastTrayKey = null;
 function updateTray(state) {
   if (!tray) return;
   const m = state && state.mounted;
+  const key = `${state && state.status || ''}|${m ? m.target : ''}`;
+  if (key === lastTrayKey) return;
+  lastTrayKey = key;
   tray.setToolTip(m ? `Ultimate Drive — mounted at ${m.target}` : 'Ultimate Drive');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Open Ultimate Drive', click: () => { win.show(); win.focus(); } },
@@ -154,7 +161,12 @@ app.whenReady().then(async () => {
   });
   registrarIpc();
   // depois de qualquer login (QR, telefone ou reconexão) monta a unidade sozinho
-  engine.onLoggedIn = () => { if (config.autoMount !== false) doMount().then(() => engine.refreshLetters()).catch(() => {}); };
+  // On macOS without macFUSE/FUSE-T, skip OS-level mounting (both nfsmount and mount_webdav hang Finder on macOS 15).
+  engine.onLoggedIn = () => {
+    if (config.autoMount !== false && !(process.platform === 'darwin' && !engine.state().fuse)) {
+      doMount().then(() => engine.refreshLetters()).catch(() => {});
+    }
+  };
   createWindow();
   let trayImg = nativeImage.createFromPath(iconPath);
   if (!IS_WIN) trayImg = trayImg.resize({ width: process.platform === 'darwin' ? 18 : 22 });
@@ -185,7 +197,15 @@ function registrarIpc() {
     host: {
       name: 'desktop', version: app.getVersion(), variant: VARIANTE, portable: !!portableDir,
       mount: (l) => doMount(l),
-      openDrive: () => { const t = engine.mounter.target(); if (t) shell.openPath(t); },
+      openDrive: () => {
+        const t = engine.mounter.target();
+        if (!t) return;
+        if (process.platform === 'darwin') {
+          spawn('open', [t], { detached: true, stdio: 'ignore' }).unref();
+        } else {
+          shell.openPath(t);
+        }
+      },
       openData: () => shell.openPath(dataDir),
       autoStart: process.platform === 'linux' ? null : {
         get: () => app.getLoginItemSettings(LOGIN_ITEM).openAtLogin,
