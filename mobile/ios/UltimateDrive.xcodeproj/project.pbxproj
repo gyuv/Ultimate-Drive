@@ -8,12 +8,14 @@
 
 /* Begin PBXBuildFile section */
 		AA000001 /* UltimateDriveApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002 /* UltimateDriveApp.swift */; };
+		AA000021 /* www in Resources */ = {isa = PBXBuildFile; fileRef = AA000020 /* www */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		AA000002 /* UltimateDriveApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UltimateDriveApp.swift; sourceTree = "<group>"; };
 		AA000003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AA000004 /* UltimateDrive.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = UltimateDrive.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA000020 /* www */ = {isa = PBXFileReference; lastKnownFileType = folder; path = www; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -40,6 +42,7 @@
 			children = (
 				AA000002 /* UltimateDriveApp.swift */,
 				AA000003 /* Info.plist */,
+				AA000020 /* www */,
 			);
 			path = UltimateDrive;
 			sourceTree = "<group>";
@@ -61,6 +64,7 @@
 			buildPhases = (
 				AA000011 /* Sources */,
 				AA000005 /* Frameworks */,
+				AA000022 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -97,6 +101,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AA000022 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA000021 /* www in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		AA000011 /* Sources */ = {

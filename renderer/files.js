@@ -73,12 +73,15 @@ async function abrir(p) {
   catch (e) { $('listaArq').innerHTML = ''; const x = document.createElement('p'); x.className = 'vazio'; x.textContent = api.web ? e.message : 'The file browser needs Remote access (Options) in the desktop app — or just open the mounted drive in your file manager.'; $('listaArq').appendChild(x); }
 }
 
-function baixar(n) {
-  const a = document.createElement('a'); a.href = '/fs/raw' + enc(n.path) + '?dl=1'; a.download = n.name; document.body.appendChild(a); a.click(); a.remove();
+async function baixar(n) {
+  const url = window.udRawUrl ? await window.udRawUrl(n.path) : '/fs/raw' + enc(n.path) + '?dl=1';
+  const a = document.createElement('a'); a.href = url; a.download = n.name; document.body.appendChild(a); a.click(); a.remove();
 }
 
-function previa(n) {
-  const t = tipo(n); const url = '/fs/raw' + enc(n.path);
+async function previa(n) {
+  const t = tipo(n);
+  if (!['img', 'vid', 'aud', 'pdf'].includes(t)) { baixar(n); return; }
+  const url = window.udRawUrl ? await window.udRawUrl(n.path) : '/fs/raw' + enc(n.path);
   const corpo = $('previaCorpo'); corpo.textContent = '';
   $('previaNome').textContent = n.name;
   let el;
@@ -86,7 +89,6 @@ function previa(n) {
   else if (t === 'vid') { el = document.createElement('video'); el.src = url; el.controls = true; el.playsInline = true; el.autoplay = true; }
   else if (t === 'aud') { el = document.createElement('audio'); el.src = url; el.controls = true; el.autoplay = true; }
   else if (t === 'pdf') { el = document.createElement('iframe'); el.src = url; }
-  else { baixar(n); return; }
   corpo.appendChild(el);
   $('previa').classList.remove('oculto');
 }

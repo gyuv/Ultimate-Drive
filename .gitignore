@@ -26,3 +26,8 @@ vendor/README-rclone.txt
 vendor/tmp-rclone/
 release/
 *.tgz
+mobile/www/
+mobile/standalone/node_modules/
+mobile/standalone/empty-shim.js
+mobile/android/app/src/main/assets/www/
+mobile/ios/UltimateDrive/www/
