@@ -136,6 +136,7 @@ jobs:
       - name: Build universal Android + Android TV APK
         working-directory: mobile/android
         run: |
+          yes | "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
           gradle assembleDebug --no-daemon
           mkdir -p out
           cp app/build/outputs/apk/debug/app-debug.apk out/UltimateDrive-android-phone-tv.apk

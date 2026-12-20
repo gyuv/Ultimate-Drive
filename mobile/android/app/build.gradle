@@ -4,12 +4,12 @@ plugins {
 
 android {
     namespace 'io.github.gyuv.ultimatedrive'
-    compileSdk 35
+    compileSdk 34
 
     defaultConfig {
         applicationId "io.github.gyuv.ultimatedrive"
         minSdk 24
-        targetSdk 35
+        targetSdk 34
         versionCode 3
         versionName "1.0.2"
     }
@@ -27,5 +27,5 @@ android {
 }
 
 dependencies {
-    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.appcompat:appcompat:1.6.1'
 }
