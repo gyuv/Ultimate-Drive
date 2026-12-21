@@ -11,15 +11,22 @@ fs.mkdirSync(outDir, { recursive: true });
 for (const f of ['index.html', 'style.css', 'app.js', 'files.js', 'manifest.webmanifest']) {
   fs.copyFileSync(path.join(root, 'renderer', f), path.join(outDir, f));
 }
+fs.copyFileSync(path.join(__dirname, 'guide.js'), path.join(outDir, 'guide.js'));
 fs.mkdirSync(path.join(outDir, 'assets'), { recursive: true });
 for (const f of ['icon.png', 'icon-192.png', 'icon-512.png']) {
   const src = path.join(root, 'assets', f);
   if (fs.existsSync(src)) fs.copyFileSync(src, path.join(outDir, 'assets', f));
 }
 
-// Replace web-api.js script tag with standalone.js in mobile/www/index.html
+// Configure mobile/www/index.html for standalone Telegram WebSocket + media previews + mobile guide
 let html = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
+html = html.replace(
+  /<meta http-equiv="Content-Security-Policy"[^>]*>/,
+  '<meta http-equiv="Content-Security-Policy" content="default-src \'self\'; connect-src \'self\' https: wss:; img-src \'self\' data: blob:; media-src \'self\' blob:; frame-src \'self\' blob:; style-src \'self\' \'unsafe-inline\'; script-src \'self\'">'
+);
+html = html.replaceAll('../assets/', 'assets/');
 html = html.replace('<script src="web-api.js"></script>', '<script src="standalone.js"></script>');
+html = html.replace('</body>', '<script src="guide.js"></script>\n</body>');
 fs.writeFileSync(path.join(outDir, 'index.html'), html);
 
 const nm = path.join(__dirname, 'node_modules');
