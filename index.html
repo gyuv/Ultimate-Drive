@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https: wss:; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070b12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="../assets/icon.png">
+<link rel="apple-touch-icon" href="assets/icon.png">
 <script src="standalone.js"></script>
 <title>Ultimate Drive</title>
 <link rel="stylesheet" href="style.css">
@@ -16,7 +16,7 @@
 <body>
 <header class="topo">
   <div class="marca">
-    <img src="../assets/icon.png" alt="">
+    <img src="assets/icon.png" alt="">
     <div><b>Ultimate Drive</b><small>Telegram as a drive</small></div>
   </div>
   <nav>
@@ -95,7 +95,7 @@
   <section id="telaUnidade" class="tela oculto">
     <div class="aviso beta">⚠️ <b>Beta version.</b> Ultimate Drive is still being tested: only use it with files you have a copy of somewhere else. Don't put your only personal or important files here for now.</div>
     <div class="disco" id="disco">
-      <div class="disco-icone"><img src="../assets/icon.png" alt=""></div>
+      <div class="disco-icone"><img src="assets/icon.png" alt=""></div>
       <div class="disco-info">
         <h1 id="discoTitulo">Ultimate Drive</h1>
         <p id="discoSub" class="sub">Unmounted</p>
@@ -324,5 +324,6 @@
 </footer>
 <script type="module" src="app.js"></script>
 <script type="module" src="files.js"></script>
+<script src="guide.js"></script>
 </body>
 </html>
