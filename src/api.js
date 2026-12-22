@@ -106,7 +106,7 @@ function criarApi({ engine, config, saveConfig, host }) {
       if (forcar || atualizacao.precisaChecar(c.atualizacao)) {
         try {
           const r = await atualizacao.buscarRelease();
-          c.atualizacao = { checadoEm: Date.now(), tag: r.tag, url: r.url };
+          c.atualizacao = { checadoEm: Date.now(), tag: r.tag, url: r.url, assets: r.assets };
         } catch (e) {
           c.atualizacao = { ...(c.atualizacao || {}), checadoEm: Date.now() };
           salvar();
@@ -115,11 +115,32 @@ function criarApi({ engine, config, saveConfig, host }) {
         salvar();
       }
       const nova = atualizacao.avaliar({ atual, cache: c.atualizacao, ignorada: forcar ? null : c.atualizacaoIgnorada });
-      return nova ? { disponivel: true, atual, ...nova } : { disponivel: false, atual };
+      const auto = !!(host.updater && host.updater.modo);
+      const progresso = host.updater ? host.updater.estado() : null;
+      // desktop: start downloading right away, so the update is ready without any clicking
+      if (nova && auto && progresso.fase === 'parado' && c.atualizacao.assets) {
+        try { await host.updater.baixar(c.atualizacao); } catch {}
+      }
+      return nova ? { disponivel: true, atual, auto, ...nova, progresso: host.updater ? host.updater.estado() : null } : { disponivel: false, atual, auto };
     },
     ignorarAtualizacao: async (versao) => {
       if (!atualizacao.parseVersao(versao)) throw new Error('Unknown version.');
       cfg().atualizacaoIgnorada = String(versao); salvar(); return true;
+    },
+    instalarAtualizacao: async () => {
+      if (!host.updater || !host.updater.modo) throw new Error('This copy cannot update itself — use the release page.');
+      const c = cfg();
+      if (!c.atualizacao || !c.atualizacao.assets || atualizacao.comparar(c.atualizacao.tag, host.version) <= 0) {
+        const r = await atualizacao.buscarRelease();
+        c.atualizacao = { checadoEm: Date.now(), tag: r.tag, url: r.url, assets: r.assets }; salvar();
+      }
+      if (atualizacao.comparar(c.atualizacao.tag, host.version) <= 0) throw new Error('You already have the latest version.');
+      return host.updater.baixar(c.atualizacao);
+    },
+    progressoAtualizacao: async () => (host.updater ? host.updater.estado() : null),
+    reiniciarAtualizacao: async () => {
+      if (!host.applyUpdate) throw new Error('Not available in this mode.');
+      return host.applyUpdate();
     },
     abrirAtualizacao: async () => {
       const url = (cfg().atualizacao && cfg().atualizacao.url) || '';

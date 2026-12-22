@@ -88,7 +88,9 @@ async function buscarRelease({ fetchJson } = {}) {
   if (!j || typeof j !== 'object') throw new Error('empty response');
   if (j.draft || j.prerelease) throw new Error('latest release is a draft or prerelease');
   if (!parseVersao(j.tag_name)) throw new Error(`unexpected tag: ${j.tag_name}`);
-  return { tag: String(j.tag_name), url: j.html_url || URL_PREFIXO + j.tag_name };
+  const assets = Array.isArray(j.assets) ? j.assets.filter((a) => a && a.name && a.browser_download_url)
+    .map((a) => ({ name: String(a.name), url: String(a.browser_download_url), size: Number(a.size) || 0 })) : [];
+  return { tag: String(j.tag_name), url: j.html_url || URL_PREFIXO + j.tag_name, assets };
 }
 
 module.exports = {

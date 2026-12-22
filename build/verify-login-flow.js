@@ -11,13 +11,15 @@ const PROBE = `(async () => {
   const el = (id) => document.getElementById(id);
   const vis = (id) => !el(id).classList.contains('oculto');
   const nav = document.querySelector('nav');
+  // really on screen (the sidebar is hidden with a body class, the Files button by CSS on desktop)
+  const shown = (x) => !!x && x.getClientRects().length > 0 && getComputedStyle(x).visibility !== 'hidden';
   const out = {};
   const base = { status: 'desconectado', hasApi: false, variante: 'public', user: null, qr: null, sync: { pastas: [] }, stats: { bytes: 0, files: 0, dirs: 0 }, freeLetters: ['T', 'U'], letter: 'T', miniaturas: null, previas: null, cifra: null, apiKey: null, winfsp: true, channel: null, activity: [], log: [] };
 
   // 1) public build, first run: nothing but the key form, no nav in the header
   render({ ...base });
   out.publicFirstRun = {
-    navHidden: nav.classList.contains('oculto'),
+    navHidden: !shown(nav),
     setupMode: el('telaLogin').classList.contains('modo-chave'),
     keyForm: vis('passoChave'),
     qrHidden: !vis('passoQr'),
@@ -29,7 +31,7 @@ const PROBE = `(async () => {
   // 2) public build after the key was saved: QR login, still no nav, escape hatch present
   render({ ...base, hasApi: true });
   out.publicWithKey = {
-    navHidden: nav.classList.contains('oculto'),
+    navHidden: !shown(nav),
     setupMode: el('telaLogin').classList.contains('modo-chave'),
     keyFormHidden: !vis('passoChave'),
     qr: vis('passoQr'),
@@ -40,7 +42,7 @@ const PROBE = `(async () => {
   // 3) personal build (key built in): same QR screen, no change-key link
   render({ ...base, hasApi: true, variante: 'personal' });
   out.personalFirstRun = {
-    navHidden: nav.classList.contains('oculto'),
+    navHidden: !shown(nav),
     qr: vis('passoQr'),
     changeKeyHidden: !vis('linhaTrocarChave'),
     setupMode: el('telaLogin').classList.contains('modo-chave'),
@@ -49,8 +51,8 @@ const PROBE = `(async () => {
   // 4) signed in: full header with Drive / Sync / Options / Log
   render({ ...base, status: 'conectado', hasApi: true, user: { name: 'Tester' }, sync: { pastas: [] } });
   out.signedIn = {
-    nav: !nav.classList.contains('oculto'),
-    navButtons: [...document.querySelectorAll('.nav')].filter((b) => !b.classList.contains('oculto')).map((b) => b.textContent),
+    nav: shown(nav),
+    navButtons: [...document.querySelectorAll('.nav')].filter(shown).map((b) => b.textContent.trim()),
     driveScreen: vis('telaUnidade'),
     setupMode: el('telaLogin').classList.contains('modo-chave'),
   };

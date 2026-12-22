@@ -19,6 +19,10 @@ const { WebGateway } = require('./src/web-gateway');
 const { findRclone, defaultDataDir, openFolder } = require('./src/platform');
 const pkg = require('./package.json');
 
+// keep serving when the Telegram library throws from a background timer (network drops)
+process.on('uncaughtException', (e) => console.error('[uncaught]', (e && e.stack) || e));
+process.on('unhandledRejection', (e) => console.error('[unhandled]', (e && e.stack) || e));
+
 function args(argv) {
   const o = {};
   for (let i = 0; i < argv.length; i++) {

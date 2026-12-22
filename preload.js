@@ -40,5 +40,8 @@ contextBridge.exposeInMainWorld('api', {
   verificarAtualizacao: call('verificarAtualizacao'),
   ignorarAtualizacao: call('ignorarAtualizacao'),
   abrirAtualizacao: call('abrirAtualizacao'),
+  instalarAtualizacao: call('instalarAtualizacao'),
+  progressoAtualizacao: call('progressoAtualizacao'),
+  reiniciarAtualizacao: call('reiniciarAtualizacao'),
   aoMudarEstado: (fn) => ipcRenderer.on('estado', (_e, s) => fn(s)),
 });

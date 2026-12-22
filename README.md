@@ -68,9 +68,14 @@ file-size limit**.
 ```
 
 <p align="center">
-  <img src="docs/screenshots/desktop-setup.png" width="62%" alt="Ultimate Drive in a desktop browser">
+  <img src="docs/screenshots/desktop-files.jpg" width="66%" alt="Ultimate Drive file manager (grid view, dark theme)">
   &nbsp;
-  <img src="docs/screenshots/mobile-login.png" width="22%" alt="Ultimate Drive web app on a phone">
+  <img src="docs/screenshots/mobile-files.jpg" width="22%" alt="Ultimate Drive web app on an iPhone">
+</p>
+<p align="center">
+  <img src="docs/screenshots/desktop-gallery.jpg" width="32%" alt="Gallery view">
+  <img src="docs/screenshots/desktop-list-light.jpg" width="32%" alt="List view, light theme">
+  <img src="docs/screenshots/desktop-dashboard.jpg" width="32%" alt="Drive dashboard">
 </p>
 
 ---
@@ -144,11 +149,19 @@ Every desktop build bundles **rclone**; the Windows build also bundles **WinFsp*
 - **Remote access is off by default**, always password-protected, with brute-force lockout, HttpOnly + SameSite=Strict cookies, CSRF guard and optional HTTPS.
 
 ### Every device
-- **Installable web app (PWA)** for Android, iOS/iPadOS, ChromeOS and any browser — full file manager with drag & drop uploads, upload queue with progress, video/audio streaming, photo & PDF preview, global search, rename, delete, new folder; plus the full dashboard (mount, sync, options, encryption, log).
+- **Installable web app (PWA)** for Android, iOS/iPadOS, ChromeOS and any browser, with the full dashboard (mount, sync, options, encryption, log) and a real file manager:
+  - **Three views** — *Grid* (photo thumbnails), *List* (sortable Name / Kind / Size / Modified columns) and *Gallery* (photo-first masonry). The choice is remembered.
+  - **Organise fast** — type filters (Folders, Photos, Videos, Audio, Documents, Archives), *Recent files*, sort by name/date/size/kind, folders-first toggle, whole-drive search.
+  - **Multi-select** — tap ☑ or long-press on phones; Ctrl/⌘-click and Shift-click ranges on desktop; bulk download, move, copy and delete.
+  - **Move & copy** with a folder picker, or drag items onto a folder or the path bar. Right-click / ⋯ menu on every item.
+  - **Upload queue** — one file at a time, with speed, time left, cancel, retry, automatic retries after a dropped connection, and a screen wake-lock so a phone does not sleep mid-upload. Name clashes become `image (2).jpg` instead of replacing a file (iPhones name every camera shot `image.jpg`).
+  - **Viewer** — photos, video, audio, PDF and text/code; ← → or swipe to the next file, swipe down to close.
+  - **Navigation** — breadcrumb, Back/Backspace goes up (the browser's back button and the iPhone edge swipe too), deep links per folder, dark/light theme.
+  - **Keyboard** — `/` search · `G` `L` `M` views · `N` new folder · `U` upload · `R` refresh · `F2` rename · `Del` delete · `Ctrl/⌘+A` select all · arrows + Enter.
 - **LAN WebDAV** to map the drive natively on other computers, TVs and media players.
 - **Headless server + Docker** (amd64/arm64) for NAS, Raspberry Pi and VPS.
 - **Tray / menu-bar app** — closing the window keeps the drive mounted; start at login (Windows, macOS).
-- **Update notice** — checks GitHub releases at most once an hour and shows a banner; never auto-installs.
+- **Automatic updates (desktop)** — a new release is downloaded in the background, checked against the release's `SHA256SUMS.txt` and installed with one click on **Restart now** (or when you quit). The drive remounts by itself. No reinstalling and no code signing needed: Windows installer & portable, macOS (Intel and Apple Silicon, straight in `/Applications`), Linux AppImage and `.deb`. Web/phone versions update when the page reloads.
 - **Log** tab and `registro.log` in the data folder for troubleshooting.
 
 ---
@@ -188,7 +201,7 @@ Ultimate Drive that runs on **your computer** (desktop app with Remote access) o
 3. Install it:
    - **Android (Chrome/Edge/Samsung Internet):** menu ⋮ → *Install app* / *Add to Home screen*.
    - **iPhone/iPad (Safari):** Share ↑ → *Add to Home Screen*.
-4. Use the **Files** tab: tap folders, tap a photo/video/song/PDF to preview or stream, ⬇ to download, ✎ rename, 🗑 delete, *Upload files* (camera roll, Files app, Google Drive picker…), *New folder*, search box for the whole drive.
+4. Use the **Files** tab: tap folders, tap a photo/video/song/PDF to preview or stream, the round **Upload** button (camera roll, Files app, Google Drive picker…), ⋯ on any item for download / rename / move / copy / delete, long-press to select several, and switch between grid, list and gallery.
 
 ### Option B — map it as a drive with WebDAV
 Use the **WebDAV** address from the same card (`http://<ip>:8091/`, same user & password):
@@ -331,6 +344,22 @@ Yes, it is free, and no Premium is needed. Space comes from your own Telegram ac
 Phones cannot host a Telegram-backed file system in the background, so the phone connects to an
 Ultimate Drive running on a computer or a small server (a Raspberry Pi or a free VPS is enough).
 The phone then gets the full web app and/or WebDAV access.
+</details>
+
+<details><summary><b>Do I have to reinstall for every new version?</b></summary>
+No — from v1.1.0 on, the desktop app updates itself. When a release is published it downloads in
+the background (checked against its SHA-256), the banner says <i>Version X is ready</i>, and
+<b>Restart now</b> installs it and brings the drive back. If you ignore it, it installs when you
+quit. Exception: a copy run from a mounted DMG, from the <code>.tar.gz</code>, or from source shows a
+download link instead. Updating <b>to</b> v1.1.0 from v1.0.x still needs one last manual install.
+</details>
+
+<details><summary><b>Uploads from my iPhone failed — what changed?</b></summary>
+Fixed in v1.1.0. The stand-alone web app (GitHub Pages / phone packages) sent uploads to a
+place that did not exist and read the whole file into memory, so uploads failed and big videos
+crashed Safari. Uploads now stream in 512 KB pieces with automatic retries, keep the screen
+awake, and never overwrite another photo called <code>image.jpg</code>. Keep Safari open on the
+page until the upload tray says it is done: iOS pauses pages that are in the background.
 </details>
 
 <details><summary><b>If I uninstall, do I lose my files?</b></summary>
