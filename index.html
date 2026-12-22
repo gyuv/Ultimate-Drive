@@ -4,40 +4,103 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https: wss:; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#070b12">
+<meta name="theme-color" content="#0c0d0f">
+<meta name="color-scheme" content="dark light">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon.png">
+<script src="theme.js"></script>
 <script src="standalone.js"></script>
+<script src="fs-client.js"></script>
 <title>Ultimate Drive</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="topo">
-  <div class="marca">
-    <img src="assets/icon.png" alt="">
-    <div><b>Ultimate Drive</b><small>Telegram as a drive</small></div>
-  </div>
-  <nav>
-    <button class="nav ativo" data-tela="unidade">Drive</button>
-    <button class="nav so-web" data-tela="arquivos">Files</button>
-    <button class="nav" data-tela="sync">Sync</button>
-    <button class="nav" data-tela="opcoes">Options</button>
-    <button class="nav" data-tela="registro">Log</button>
-  </nav>
-  <div class="usuario" id="usuario"></div>
-</header>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 32 32"><path d="M5 9.5 16 4l11 5.5v13L16 28 5 22.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m10.5 15.4 11.7-4.6-2.3 10.8-3.7-3-1.9 1.9.2-3.1 4.4-4-5.4 3.3z" fill="currentColor"/></symbol>
+  <symbol id="i-drive" viewBox="0 0 24 24"><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M5 13 7.5 5h9L19 13"/><circle cx="17" cy="16.5" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-files" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="i-log" viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.2h7.5A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="9.5" r="1.8"/><path d="m4 18 5.5-5.5 3.5 3.5 2.5-2.5L20 18"/></symbol>
+  <symbol id="i-vid" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m10 9 5 3-5 3z" fill="currentColor"/></symbol>
+  <symbol id="i-aud" viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol>
+  <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 16.5h4"/></symbol>
+  <symbol id="i-zip" viewBox="0 0 24 24"><path d="M6 3h12v18H6z"/><path d="M12 3v2M12 7v2M12 11v2"/><rect x="10.5" y="14" width="3" height="4" rx="1"/></symbol>
+  <symbol id="i-app" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 12h6M12 9v6"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m9 8-4 4 4 4M15 8l4 4-4 4"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 15h6M9 18h3"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-newfolder" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.2h7.5A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M12 11v5M9.5 13.5h5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.5"/><path d="M20 4v4.5h-4.5"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-gallery" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="11" rx="1.5"/><rect x="13" y="3" width="8" height="7" rx="1.5"/><rect x="3" y="16" width="8" height="5" rx="1.5"/><rect x="13" y="12" width="8" height="9" rx="1.5"/></symbol>
+  <symbol id="i-columns" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+  <symbol id="i-rename" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.2h7.5A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M9 13.5h6M12.5 11l2.5 2.5-2.5 2.5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-select" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8 12.5 3 3 5-6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-retry" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5"/><path d="M4 4v4.5h4.5"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7L11.5 6.8"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h0"/></symbol>
+</svg>
 
+<div class="app">
+<aside class="lateral" id="lateral">
+  <div class="marca">
+    <span class="marca-logo"><svg class="i"><use href="#i-logo"/></svg></span>
+    <div><b>Ultimate Drive</b><small>Telegram, unlimited</small></div>
+  </div>
+  <nav class="navegacao">
+    <button class="nav" data-tela="unidade"><svg class="i"><use href="#i-drive"/></svg><span>Drive</span></button>
+    <button class="nav so-web" data-tela="arquivos"><svg class="i"><use href="#i-files"/></svg><span>Files</span></button>
+    <button class="nav" data-tela="sync"><svg class="i"><use href="#i-sync"/></svg><span>Sync</span></button>
+    <button class="nav" data-tela="opcoes"><svg class="i"><use href="#i-settings"/></svg><span>Options</span></button>
+    <button class="nav" data-tela="registro"><svg class="i"><use href="#i-log"/></svg><span>Log</span></button>
+  </nav>
+  <div class="lateral-rodape">
+    <div class="medidor" id="medidor">
+      <div class="medidor-topo"><span>Storage</span><b id="medidorUso">0 B</b></div>
+      <div class="medidor-faixa"><i></i></div>
+      <small><span id="medidorArq">0</span> files · no limit</small>
+    </div>
+    <div class="usuario" id="usuario"></div>
+  </div>
+</aside>
+
+<div class="palco">
 <main>
-  <!-- Shown only when GitHub has a release newer than this build (checked at most once an hour). -->
+  <!-- Shown only when a newer release exists. The desktop app can install it by itself. -->
   <div class="aviso atualizacao oculto" id="avisoAtualizacao">
+    <svg class="i"><use href="#i-sparkle"/></svg>
     <span id="txtAtualizacao"></span>
-    <button class="prim" id="btBaixarAtualizacao">Download</button>
+    <div class="barra oculto" id="barraAtualizacao"><i></i></div>
+    <button class="prim" id="btBaixarAtualizacao">Update now</button>
     <button class="sec" id="btIgnorarAtualizacao">Skip this version</button>
   </div>
   <!-- Login: QR Code or phone -->
   <section id="telaLogin" class="tela oculto">
+    <div class="login-marca"><svg class="i lg"><use href="#i-logo"/></svg></div>
     <h1>Sign in to <span class="neon">Telegram</span></h1>
     <p class="sub">After signing in everything is automatic: the private channel <b>Ultimate Drive</b> is created in your account and the drive is mounted.</p>
     <div class="aviso beta">⚠️ <b>Beta version.</b> Ultimate Drive is still being tested: only use it with files you have a copy of somewhere else. Don't put your only personal or important files here for now.</div>
@@ -93,13 +156,12 @@
 
   <!-- Panel -->
   <section id="telaUnidade" class="tela oculto">
-    <div class="aviso beta">⚠️ <b>Beta version.</b> Ultimate Drive is still being tested: only use it with files you have a copy of somewhere else. Don't put your only personal or important files here for now.</div>
+    <header class="cabeca"><div><p class="sobre" id="saudacao">Overview</p><h1>Your drive</h1></div></header>
     <div class="disco" id="disco">
-      <div class="disco-icone"><img src="assets/icon.png" alt=""></div>
+      <div class="disco-icone"><svg class="i"><use href="#i-drive"/></svg><span class="pulso"></span></div>
       <div class="disco-info">
-        <h1 id="discoTitulo">Ultimate Drive</h1>
+        <h2 id="discoTitulo">Ultimate Drive</h2>
         <p id="discoSub" class="sub">Unmounted</p>
-        <div class="barra"><i class="min"></i></div>
         <small id="discoUso">∞ free</small>
       </div>
       <div class="disco-acoes">
@@ -112,10 +174,17 @@
     </div>
 
     <div class="grade">
-      <div class="numero"><b id="nArq">0</b><span>files</span></div>
-      <div class="numero"><b id="nPastas">0</b><span>folders</span></div>
-      <div class="numero"><b id="nUso">0 B</b><span>on Telegram</span></div>
-      <div class="numero"><b id="nModo">—</b><span>mode</span></div>
+      <div class="numero"><span>Files</span><b id="nArq">0</b></div>
+      <div class="numero"><span>Folders</span><b id="nPastas">0</b></div>
+      <div class="numero"><span>On Telegram</span><b id="nUso">0 B</b></div>
+      <div class="numero"><span>Mode</span><b id="nModo">—</b></div>
+    </div>
+
+    <div class="atalhos">
+      <button class="atalho so-web" data-ir="arquivos"><svg class="i"><use href="#i-files"/></svg><b>Browse files</b><small>Grid, list &amp; gallery</small></button>
+      <button class="atalho so-web" data-ir="enviar"><svg class="i"><use href="#i-upload"/></svg><b>Upload</b><small>Straight to Telegram</small></button>
+      <button class="atalho so-web" data-ir="recentes"><svg class="i"><use href="#i-clock"/></svg><b>Recent</b><small>Latest files</small></button>
+      <button class="atalho" data-ir="sync"><svg class="i"><use href="#i-sync"/></svg><b>Sync chats</b><small>Bring Telegram media in</small></button>
     </div>
 
     <div class="cartao">
@@ -132,10 +201,11 @@
       <span>The <b>WinFsp</b> component is missing: without it the drive only accepts files up to 50 MB. It ships with Ultimate Drive, just install it (Windows will ask for permission).</span>
       <button class="prim" id="btWinfsp">Install WinFsp</button>
     </div>
+    <div class="aviso beta">Ultimate Drive is in beta — keep a second copy of anything you can't afford to lose.</div>
   </section>
 
   <section id="telaSync" class="tela oculto">
-    <h1>Sync</h1>
+    <header class="cabeca"><div><p class="sobre">Telegram → Drive</p><h1>Sync</h1></div></header>
     <p class="sub">Brings into the drive the files you already have on Telegram, organized into folders. Nothing is re-uploaded and no extra space is used.</p>
     <div class="cartao">
       <h2>How it looks in the drive</h2>
@@ -184,7 +254,7 @@
   </section>
 
   <section id="telaOpcoes" class="tela oculto">
-    <h1>Options</h1>
+    <header class="cabeca"><div><p class="sobre">Preferences</p><h1>Options</h1></div><label class="tema-sel">Theme<select id="optTema"><option value="auto">Match system</option><option value="escuro">Dark</option><option value="claro">Light</option></select></label></header>
     <div class="cartao">
       <label class="chave"><input type="checkbox" id="optAutoMount"> Mount the drive automatically on startup</label>
       <label class="chave"><input type="checkbox" id="optAutoStart"> Start when I sign in to this computer (minimized to the tray)</label>
@@ -293,35 +363,115 @@
   </section>
 
   <section id="telaArquivos" class="tela oculto">
-    <h1>Files</h1>
-    <p class="sub">Browse, upload, download, rename and delete — works the same on phones, tablets and any browser.</p>
+    <header class="cabeca arq-cabeca">
+      <div class="titulo-arq">
+        <button class="icone voltar" id="btSubir" title="Up one folder (Backspace)"><svg class="i"><use href="#i-back"/></svg></button>
+        <div><nav class="trilha" id="trilha" aria-label="Folder path"></nav><h1 id="tituloPasta">Files</h1></div>
+      </div>
+      <div class="busca-caixa"><svg class="i"><use href="#i-search"/></svg><input id="busca" type="search" placeholder="Search the whole drive" spellcheck="false" autocomplete="off" enterkeyhint="search"><kbd>/</kbd></div>
+    </header>
+
     <div class="arq-barra">
-      <div class="trilha" id="trilha"></div>
-      <input id="busca" placeholder="Search the whole drive..." spellcheck="false">
+      <div class="filtros" id="filtros" role="tablist">
+        <button class="filtro ativo" data-filtro="">All</button>
+        <button class="filtro" data-filtro="dir">Folders</button>
+        <button class="filtro" data-filtro="img">Photos</button>
+        <button class="filtro" data-filtro="vid">Videos</button>
+        <button class="filtro" data-filtro="aud">Audio</button>
+        <button class="filtro" data-filtro="doc">Documents</button>
+        <button class="filtro" data-filtro="zip">Archives</button>
+        <button class="filtro" data-filtro="recentes"><svg class="i"><use href="#i-clock"/></svg>Recent</button>
+      </div>
+      <div class="ferramentas">
+        <div class="seg" id="vistas" role="radiogroup" aria-label="View">
+          <button data-vista="grade" title="Grid (G)"><svg class="i"><use href="#i-grid"/></svg></button>
+          <button data-vista="lista" title="List (L)"><svg class="i"><use href="#i-list"/></svg></button>
+          <button data-vista="galeria" title="Gallery (M)"><svg class="i"><use href="#i-gallery"/></svg></button>
+        </div>
+        <div class="menu-ancora">
+          <button class="icone" id="btOrdenar" title="Sort"><svg class="i"><use href="#i-sort"/></svg><span id="txtOrdem">Name</span></button>
+          <div class="menu-pop oculto" id="menuOrdem" role="menu">
+            <button data-ordem="nome">Name</button><button data-ordem="data">Date modified</button><button data-ordem="tamanho">Size</button><button data-ordem="tipo">Kind</button>
+            <hr><button data-dir="1">Ascending</button><button data-dir="-1">Descending</button>
+            <hr><label class="chave"><input type="checkbox" id="optPastasPrimeiro" checked> Folders first</label>
+          </div>
+        </div>
+        <button class="icone" id="btSelecionar" title="Select"><svg class="i"><use href="#i-select"/></svg></button>
+        <button class="icone" id="btAtualizarArq" title="Refresh (R)"><svg class="i"><use href="#i-refresh"/></svg></button>
+        <button class="sec" id="btNovaPasta"><svg class="i"><use href="#i-newfolder"/></svg><span>New folder</span></button>
+        <button class="prim" id="btEnviar"><svg class="i"><use href="#i-upload"/></svg><span>Upload</span></button>
+        <input type="file" id="inputArquivos" multiple class="oculto">
+      </div>
     </div>
-    <div class="acoes arq-acoes">
-      <button class="prim" id="btEnviar">Upload files</button>
-      <button class="sec" id="btNovaPasta">New folder</button>
-      <button class="sec" id="btAtualizarArq">Refresh</button>
-      <input type="file" id="inputArquivos" multiple class="oculto">
+
+    <div class="selecao oculto" id="barraSelecao">
+      <button class="icone" id="btLimparSel" title="Clear selection"><svg class="i"><use href="#i-close"/></svg></button>
+      <b id="txtSelecao">0 selected</b>
+      <span class="espaco"></span>
+      <button class="sec" id="btSelTudo">Select all</button>
+      <button class="sec" id="btSelBaixar"><svg class="i"><use href="#i-download"/></svg><span>Download</span></button>
+      <button class="sec" id="btSelMover"><svg class="i"><use href="#i-move"/></svg><span>Move</span></button>
+      <button class="sec" id="btSelCopiar"><svg class="i"><use href="#i-copy"/></svg><span>Copy</span></button>
+      <button class="perigo" id="btSelApagar"><svg class="i"><use href="#i-trash"/></svg><span>Delete</span></button>
     </div>
-    <div id="envios" class="atividade"></div>
-    <div id="listaArq" class="lista-arq"><p class="vazio">Loading...</p></div>
-    <div id="previa" class="previa oculto"><div class="previa-topo"><b id="previaNome"></b><button class="sec" id="btFecharPrevia">Close</button></div><div id="previaCorpo"></div></div>
+
+    <div id="listaArq" class="lista-arq vista-grade" tabindex="0" aria-label="Files"></div>
+    <p class="resumo" id="resumoArq"></p>
+    <div id="envios" class="oculto"></div>
   </section>
 
   <section id="telaRegistro" class="tela oculto">
-    <h1>Log</h1>
+    <header class="cabeca"><div><p class="sobre">Diagnostics</p><h1>Log</h1></div><button class="sec" id="btCopiarLog">Copy log</button></header>
     <pre id="log" class="log"></pre>
   </section>
-
-  <div id="toast" class="toast oculto"></div>
 </main>
 
 <footer class="rodape">
   <span><b>Ultimate Drive</b> · based on Tele2Drive (dimzfrantic) &amp; Xerife TeleDisco (Xerife Tech)</span>
   <span id="versaoApp">v0.11.1</span>
 </footer>
+</div>
+</div>
+
+<!-- Upload tray -->
+<aside class="bandeja oculto" id="bandeja" aria-live="polite">
+  <header><b id="bandejaTitulo">Uploads</b><span class="espaco"></span>
+    <button class="icone" id="btBandejaMin" title="Minimise"><svg class="i"><use href="#i-chev"/></svg></button>
+    <button class="icone" id="btBandejaFechar" title="Close"><svg class="i"><use href="#i-close"/></svg></button></header>
+  <div class="bandeja-lista" id="bandejaLista"></div>
+</aside>
+
+<!-- Context menu -->
+<div class="menu-pop menu-ctx oculto" id="menuCtx" role="menu"></div>
+
+<!-- Viewer -->
+<div id="previa" class="previa oculto" role="dialog" aria-modal="true">
+  <div class="previa-topo">
+    <button class="icone" id="btFecharPrevia" title="Close (Esc)"><svg class="i"><use href="#i-close"/></svg></button>
+    <div class="previa-titulo"><b id="previaNome"></b><small id="previaMeta"></small></div>
+    <button class="icone" id="btPreviaBaixar" title="Download"><svg class="i"><use href="#i-download"/></svg></button>
+  </div>
+  <button class="previa-nav ant" id="btPreviaAnt" title="Previous (←)"><svg class="i"><use href="#i-back"/></svg></button>
+  <div id="previaCorpo" class="previa-corpo"></div>
+  <button class="previa-nav prox" id="btPreviaProx" title="Next (→)"><svg class="i"><use href="#i-chev"/></svg></button>
+</div>
+
+<!-- Dialog (prompt / confirm / folder picker) -->
+<div class="dialogo-fundo oculto" id="dialogo">
+  <form class="dialogo" id="dialogoForm" method="dialog">
+    <h2 id="dialogoTitulo"></h2>
+    <p class="dica" id="dialogoTexto"></p>
+    <input id="dialogoCampo" autocomplete="off" spellcheck="false">
+    <div class="arvore oculto" id="dialogoArvore"></div>
+    <div class="acoes"><button type="button" class="sec" id="dialogoCancelar">Cancel</button><button type="submit" class="prim" id="dialogoOk">OK</button></div>
+  </form>
+</div>
+
+<button class="fab so-web" id="btFab" title="Upload files" aria-label="Upload files"><svg class="i"><use href="#i-upload"/></svg></button>
+<div class="soltar oculto" id="soltar"><div><svg class="i"><use href="#i-upload"/></svg><b>Drop to upload</b><small id="soltarDestino"></small></div></div>
+<div id="toasts" class="toasts"></div>
+<div id="toast" class="toast oculto"></div>
+
 <script type="module" src="app.js"></script>
 <script type="module" src="files.js"></script>
 <script src="guide.js"></script>
