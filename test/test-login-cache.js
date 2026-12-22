@@ -56,7 +56,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const tg1 = falso(mk());
   tg1.preaquecer([video, { path: '/v/a.txt', parts: [{ msgId: 6, size: 100 }] }]);
   for (let i = 0; i < 50 && (tg1._trabalhando || tg1._filaPrev.length); i++) await sleep(20);
-  await sleep(100);
+  // the disk write is fire-and-forget: wait until both pieces are really on disk (slow Windows runners)
+  for (let i = 0; i < 250 && tg1.previas.itens.size < 2; i++) await sleep(20);
   assert.deepStrictEqual(baixados.sort((a, b) => a - b), [0, 5 * MB], 'abrir a pasta baixa começo e fim do vídeo (txt não)');
 
   const tg2 = falso(mk()); // depois de reiniciar o app

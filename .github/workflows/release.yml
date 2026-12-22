@@ -50,7 +50,9 @@ jobs:
       matrix:
         include:
           - { name: windows, os: windows-latest, args: '--win --x64', fetch: '--platform win32 --arch x64' }
-          - { name: macos,   os: macos-latest,   args: '--mac',       fetch: '' }
+          # Intel runner: GitHub's macos-latest (Apple Silicon) pool kept dropping our job after 15 min
+          # in the queue ("not acquired by Runner ... capacity constraints"). Builds both arm64 and x64.
+          - { name: macos,   os: macos-15-intel, args: '--mac',       fetch: '' }
           - { name: linux,   os: ubuntu-latest,  args: '--linux --x64', fetch: '--platform linux --arch x64' }
     runs-on: ${{ matrix.os }}
     steps:
@@ -146,7 +148,9 @@ jobs:
   ios:
     name: iOS (unsigned IPA)
     needs: test
-    runs-on: macos-latest
+    # only for releases, so pushes and PRs do not compete for the few macOS runners
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
