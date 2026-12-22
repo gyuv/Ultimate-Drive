@@ -8,7 +8,7 @@ const canais = [
   'conversas', 'salvarSync', 'sincronizar', 'buscarMudancas', 'reativarPasta', 'esquecerPasta',
   'sair', 'abrirDados', 'opcoes', 'salvarOpcoes', 'escolherPastaCache', 'validarChaveApi',
   'salvarChaveApi', 'limparChaveApi', 'cifraLigar', 'cifraDesligar', 'cifraDesbloquear', 'cifraTrocar',
-  'verificarAtualizacao', 'ignorarAtualizacao', 'abrirAtualizacao',
+  'verificarAtualizacao', 'ignorarAtualizacao', 'abrirAtualizacao', 'instalarAtualizacao', 'progressoAtualizacao', 'reiniciarAtualizacao',
 ];
 
 let estadoAtual = { status: 'desconectado', hasApi: false, variante: 'public', user: null, qr: null, sync: { pastas: [] }, stats: { bytes: 0, files: 0, dirs: 0 }, freeLetters: ['T', 'U'], letter: 'T', miniaturas: null, previas: null, cifra: null, apiKey: null, winfsp: true, channel: null, activity: [], log: [] };

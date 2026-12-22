@@ -20,6 +20,13 @@ const PARALLEL = 4;
 const UP_PARTE = 512 * 1024;            // tamanho de cada pedaço enviado (máximo do Telegram)
 const UP_GRANDE = 10 * 1024 * 1024;     // acima disso o Telegram exige o envio "grande"
 const UP_PARALELO = 6;                  // pedaços enviados ao mesmo tempo
+// A Telegram request whose connection died silently (sleep, Wi-Fi change) never answers. Without a
+// limit, a read through the mounted drive hangs Finder/Explorer forever; with it, it is retried.
+const PRAZO_PEDACO = 60 * 1000;
+function prazo(p, ms, oque) {
+  let t;
+  return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(Object.assign(new Error(`${oque} timed out`), { prazo: true })), ms); })]).finally(() => clearTimeout(t));
+}
 
 /** Onde ficam os recursos (ícones) de um .exe/.dll: lê o cabeçalho PE do 1º trecho. */
 function regiaoIconesPE(buf) {
@@ -235,10 +242,10 @@ class TelegramStorage {
           if (cancelado) throw new Error('Upload cancelled');
           let sender;
           try {
-            sender = await tg.client.getSender(tg.client.session.dcId);
-            await sender.send(grande
+            sender = await prazo(tg.client.getSender(tg.client.session.dcId), PRAZO_PEDACO, 'Connecting to Telegram');
+            await prazo(sender.send(grande
               ? new Api.upload.SaveBigFilePart({ fileId, filePart: i, fileTotalParts: total, bytes })
-              : new Api.upload.SaveFilePart({ fileId, filePart: i, bytes }));
+              : new Api.upload.SaveFilePart({ fileId, filePart: i, bytes })), PRAZO_PEDACO, 'Upload of a file piece');
             enviado += bytes.length;
             if (onProgress) onProgress(enviado);
             return;
@@ -433,17 +440,17 @@ class TelegramStorage {
   async _getChunk(part, offset, state) {
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
-        const msg = await this._message(part, attempt > 0 && state.refRefresh);
+        const msg = await prazo(this._message(part, attempt > 0 && state.refRefresh), PRAZO_PEDACO, 'Looking up the file on Telegram');
         const { dcId: dcDoc, loc } = this._localizacao(msg, part);
         const dcId = state.dcId || dcDoc;
-        const sender = await this.client.getSender(dcId);
-        const r = await this.client.invokeWithSender(new Api.upload.GetFile({
+        const sender = await prazo(this.client.getSender(dcId), PRAZO_PEDACO, 'Connecting to Telegram');
+        const r = await prazo(this.client.invokeWithSender(new Api.upload.GetFile({
           location: loc,
           offset: bigInt(offset),
           limit: CHUNK,
           precise: false,
           cdnSupported: false,
-        }), sender);
+        }), sender), PRAZO_PEDACO, 'Download of a file piece');
         return Buffer.from(r.bytes);
       } catch (e) {
         const m = e.errorMessage || '';

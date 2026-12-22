@@ -9,6 +9,7 @@ const { spawn } = require('child_process');
 const { winfspInstalled, IS_WIN } = require('./src/mount');
 const { createConfigStore } = require('./src/config-store');
 const { criarApi, traduz } = require('./src/api');
+const { criarUpdater } = require('./src/auto-update');
 const { WebGateway } = require('./src/web-gateway');
 const { findRclone } = require('./src/platform');
 
@@ -18,6 +19,12 @@ const { findRclone } = require('./src/platform');
 const VARIANTE = require('./package.json').variant || 'public';
 
 app.disableHardwareAcceleration();
+
+// A stray error from the Telegram library (common when the network drops) must never take the
+// whole app down or leave Electron's "JavaScript error in the main process" box on screen.
+const ERROS_DE_REDE = /TIMEOUT|Not connected|ECONNRESET|ETIMEDOUT|EPIPE|ENETUNREACH|socket hang up|Connection closed|disconnected/i;
+process.on('uncaughtException', (e) => { try { console.error('[uncaught]', e && e.stack || e); if (engine && !ERROS_DE_REDE.test(String(e && e.message))) engine.log('Unexpected error (recovered):', e && e.message); } catch {} });
+process.on('unhandledRejection', (e) => { try { console.error('[unhandled]', e && e.stack || e); if (engine && !ERROS_DE_REDE.test(String(e && e.message))) engine.log('Unexpected error (recovered):', e && e.message); } catch {} });
 
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 
@@ -47,6 +54,7 @@ let win = null;
 let tray = null;
 let engine = null;
 let quitting = false;
+let updater = null;
 let config = {};
 
 function send(ch, data) { if (win && !win.isDestroyed() && (ch !== 'estado' || win.isVisible())) win.webContents.send(ch, data); }
@@ -146,6 +154,8 @@ async function quitApp() {
   quitting = true;
   try { if (gateway) await gateway.stop(); } catch {}
   try { await engine.shutdown(); } catch {}
+  // an update that finished downloading is installed on the way out (and the app comes back)
+  try { if (updater && updater.pronto()) updater.aplicar(); } catch {}
   app.quit();
 }
 
@@ -192,10 +202,17 @@ let api = null;
 let gateway = null;
 const LOGIN_ITEM = { path: process.env.PORTABLE_EXECUTABLE_FILE || process.execPath, args: ['--oculto'] };
 function registrarIpc() {
+  updater = criarUpdater({ versao: app.getVersion(), packaged: app.isPackaged });
   api = criarApi({
     engine, config: () => config, saveConfig: (c) => { config = c; saveConfig(c); },
     host: {
       name: 'desktop', version: app.getVersion(), variant: VARIANTE, portable: !!portableDir,
+      updater,
+      applyUpdate: async () => {
+        if (!updater.pronto()) throw new Error('The update is not ready yet.');
+        await quitApp();          // unmounts, stops uploads cleanly; installs the update on the way out
+        return true;
+      },
       mount: (l) => doMount(l),
       openDrive: () => {
         const t = engine.mounter.target();

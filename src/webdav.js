@@ -63,7 +63,10 @@ class DriveServer {
     const map = { ENOENT: 404, EEXIST: 412, EISDIR: 405, ENOTDIR: 409, EPERM: 403, EACCES: 403, EINVAL: 400 };
     const code = map[e.code] || 500;
     if (code === 500) this.log('Error:', e.stack || e.message);
-    if (!res.headersSent) { res.writeHead(code, { 'Content-Type': 'text/plain; charset=utf-8' }); }
+    // Once the body has started, writing the error text would splice it into the file and the
+    // client would take a corrupted file for a complete one: cut the connection instead.
+    if (res.headersSent) { res.destroy(e instanceof Error ? e : new Error(String(e))); return; }
+    res.writeHead(code, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end(String(e.message || e));
   }
 

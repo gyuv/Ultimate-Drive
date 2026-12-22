@@ -1,8 +1,11 @@
 // Ultimate Drive interface (no Node: only window.api — preload.js on desktop, web-api.js in browsers)
+import { toast as toastUi } from './ui.js';
 const $ = (id) => document.getElementById(id);
 const api = window.api;
 let estado = null;
-let telaAtual = 'unidade';
+// phones and browsers land on the files; the desktop app on the drive panel
+let telaAtual = api.web ? 'arquivos' : 'unidade';
+let telaPadrao = telaAtual;
 let aba = 'qr';
 let qrPedido = false;
 let editandoChave = false;   // public build: user asked to change the key from the login screen
@@ -14,11 +17,7 @@ const fmt = (b) => {
   return (b / 1024 ** i).toFixed(i ? 1 : 0) + ' ' + u[i];
 };
 
-function toast(msg, erro) {
-  const t = $('toast');
-  t.textContent = msg; t.className = 'toast' + (erro ? ' erro' : '');
-  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('oculto'), erro ? 7000 : 3500);
-}
+const toast = (msg, erro) => toastUi(msg, erro);
 
 async function chamar(botao, fn, ...args) {
   if (botao) botao.disabled = true;
@@ -41,10 +40,22 @@ function render(s) {
   if (s.versao) $('versaoApp').textContent = 'v' + s.versao;
   // The header carries navigation only after sign-in. Before that the window has a single job —
   // take the app key (public build) or show the QR code — so Options and Log stay out of the way.
-  document.querySelector('nav').classList.toggle('oculto', !logado);
-  document.querySelectorAll('.nav').forEach((b) => b.classList.remove('oculto'));
-  $('usuario').innerHTML = s.user ? `Signed in as<br><b></b>` : '';
-  if (s.user) $('usuario').querySelector('b').textContent = s.user.name || s.user.phone;
+  document.body.classList.toggle('deslogado', !logado);
+  document.body.classList.toggle('web', !!api.web);
+  const u = $('usuario');
+  const nomeU = s.user ? (s.user.name || s.user.phone || '') : '';
+  if (u.dataset.n !== nomeU) {
+    u.dataset.n = nomeU; u.textContent = '';
+    if (s.user) {
+      const av = document.createElement('span'); av.className = 'avatar';
+      av.textContent = nomeU.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase() || '?';
+      const t = document.createElement('div'); t.append('Signed in as'); const b = document.createElement('b'); b.textContent = nomeU; t.appendChild(b);
+      u.append(av, t);
+    }
+  }
+  $('medidorUso').textContent = fmt(s.stats.bytes);
+  $('medidorArq').textContent = s.stats.files.toLocaleString();
+  dispatchEvent(new CustomEvent('ud:estado', { detail: s }));
 
   const semChave = !s.hasApi;
   const publico = s.variante === 'public';
@@ -54,7 +65,8 @@ function render(s) {
   $('semChave').classList.toggle('oculto', !semChave);
   $('telaLogin').classList.toggle('modo-chave', semChave);
   if (!logado) {
-    telaAtual = 'unidade';   // nav is hidden while signed out: never leave a dead screen open
+    telaAtual = telaPadrao;   // nav is hidden while signed out: never leave a dead screen open
+    primeiraTela = true;
     mostrar('telaLogin');
     $('passoChave').classList.toggle('oculto', !formChave);
     $('btCancelarChave').classList.toggle('oculto', !editandoChave);
@@ -76,6 +88,12 @@ function render(s) {
     if (s.status === 'aguardando-qr') qrPedido = true;
   } else {
     qrPedido = false;
+    if (primeiraTela) {
+      primeiraTela = false;
+      if (telaAtual === 'arquivos') { marcarNav(); dispatchEvent(new CustomEvent('ud:arquivos')); }
+      else marcarNav();
+    }
+    document.body.className = document.body.className.replace(/\btela-\S+/g, '').trim() + ' tela-' + telaAtual;
     mostrar({ unidade: 'telaUnidade', arquivos: 'telaArquivos', sync: 'telaSync', opcoes: 'telaOpcoes', registro: 'telaRegistro' }[telaAtual]);
     renderSync(s.sync);
   }
@@ -131,8 +149,10 @@ function render(s) {
       const pct = a.total ? Math.min(100, (a.done / a.total) * 100) : 0;
       const el = document.createElement('div');
       el.className = 'item';
-      el.innerHTML = `<span class="tipo"></span><span class="nome"></span><span></span><div class="barra"><i style="width:${pct.toFixed(1)}%"></i></div>`;
-      el.children[0].textContent = a.type;
+      // width set through the CSSOM: an inline style="" attribute is blocked by the page's CSP
+      el.innerHTML = '<span class="tipo"></span><span class="nome"></span><span></span><div class="barra"><i></i></div>';
+      el.querySelector('.barra i').style.width = pct.toFixed(1) + '%';
+      el.children[0].textContent = { enviando: 'upload', baixando: 'download', lendo: 'read' }[a.type] || a.type;
       el.children[1].textContent = a.name;
       el.children[2].textContent = a.total ? `${fmt(a.done)} / ${fmt(a.total)}` : fmt(a.done);
       at.appendChild(el);
@@ -145,9 +165,14 @@ function render(s) {
 }
 
 // ---------- events ----------
+let primeiraTela = true;
+function marcarNav() { document.querySelectorAll('.nav').forEach((x) => x.classList.toggle('ativo', x.dataset.tela === telaAtual)); }
+function irPara(tela) { const b = document.querySelector(`.nav[data-tela="${tela}"]`); if (b) b.click(); }
 document.querySelectorAll('.nav').forEach((b) => b.addEventListener('click', async () => {
-  document.querySelectorAll('.nav').forEach((x) => x.classList.toggle('ativo', x === b));
   telaAtual = b.dataset.tela;
+  primeiraTela = false;
+  marcarNav();
+  document.querySelector('.palco').scrollTop = 0;
   if (telaAtual === 'opcoes') carregarOpcoes();
   if (telaAtual === 'sync' && !conversas) carregarConversas();
   if (estado) render(estado);
@@ -470,17 +495,71 @@ $('btBuscar').onclick = async () => {
   if (r !== null) toast(r === true ? 'Changes from the other computer applied.' : 'Everything is already the same.');
 };
 
+// dashboard shortcuts
+document.querySelectorAll('.atalho[data-ir]').forEach((b) => { b.onclick = () => {
+  const ir = b.dataset.ir;
+  if (ir === 'sync') return irPara('sync');
+  irPara('arquivos');
+  if (ir === 'enviar') dispatchEvent(new CustomEvent('ud:arquivos', { detail: { enviar: true } }));
+  if (ir === 'recentes') dispatchEvent(new CustomEvent('ud:arquivos', { detail: { filtro: 'recentes' } }));
+}; });
+
+// theme: system / dark / light, remembered per device
+const aplicarTema = () => {
+  let t = 'auto'; try { t = localStorage.getItem('ud_tema') || 'auto'; } catch {}
+  const escuro = t === 'escuro' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.tema = escuro ? 'escuro' : 'claro';
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = escuro ? '#0c0d0f' : '#f4f2ec';
+  $('optTema').value = t;
+};
+$('optTema').onchange = () => { try { localStorage.setItem('ud_tema', $('optTema').value); } catch {} aplicarTema(); };
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aplicarTema);
+aplicarTema();
+
+$('btCopiarLog').onclick = async () => {
+  try { await navigator.clipboard.writeText($('log').textContent); toast('Log copied.'); }
+  catch { const r = document.createRange(); r.selectNodeContents($('log')); getSelection().removeAllRanges(); getSelection().addRange(r); toast('Log selected — copy it with Ctrl/Cmd+C.'); }
+};
+
 api.aoMudarEstado(render);
 chamar(null, 'estado').then((s) => s && render(s));
 
-// --- newer version banner --------------------------------------------------------------------
-// The main process asks GitHub at most once a day and answers with { disponivel, versao, url }.
-// Nothing is downloaded automatically: the user gets a link to the release page.
+// --- updates --------------------------------------------------------------------------------
+// Desktop: a newer release is downloaded in the background, checked against its SHA-256 and
+// installed with one click (or when the app quits). Browsers just get a link.
+let infoAtualizacao = null;
+let sondaT = null;
 function mostrarAtualizacao(r) {
   const caixa = $('avisoAtualizacao');
   if (!caixa || !r || !r.disponivel) return;
+  infoAtualizacao = r;
   caixa.dataset.versao = r.versao;
-  $('txtAtualizacao').textContent = `Version ${r.versao} is available — you have ${r.atual}.`;
+  const p = r.progresso;
+  const bt = $('btBaixarAtualizacao');
+  const barra = $('barraAtualizacao');
+  barra.classList.add('oculto');
+  bt.classList.remove('oculto');
+  if (r.auto && p && p.fase === 'baixando') {
+    const pct = p.total ? Math.floor((100 * p.recebido) / p.total) : 0;
+    $('txtAtualizacao').textContent = `Downloading version ${r.versao}… ${pct}%`;
+    barra.classList.remove('oculto'); barra.firstElementChild.style.width = pct + '%';
+    bt.classList.add('oculto');
+    clearTimeout(sondaT);
+    sondaT = setTimeout(async () => { const q = await chamar(null, 'progressoAtualizacao'); if (q) mostrarAtualizacao({ ...infoAtualizacao, progresso: q }); }, 700);
+  } else if (r.auto && p && (p.fase === 'pronto' || p.fase === 'aplicando')) {
+    $('txtAtualizacao').textContent = `Version ${r.versao} is ready. Restart to finish — your drive comes back on its own (it also installs when you quit).`;
+    bt.textContent = p.fase === 'aplicando' ? 'Restarting…' : 'Restart now';
+    bt.disabled = p.fase === 'aplicando';
+  } else if (r.auto && p && p.fase === 'erro') {
+    $('txtAtualizacao').textContent = `Version ${r.versao} could not be installed automatically (${p.erro}).`;
+    bt.textContent = 'Try again';
+  } else if (r.auto) {
+    $('txtAtualizacao').textContent = `Version ${r.versao} is available — you have ${r.atual}.`;
+    bt.textContent = 'Update now';
+  } else {
+    $('txtAtualizacao').textContent = `Version ${r.versao} is available — you have ${r.atual}.`;
+    bt.textContent = api.web ? 'See what’s new' : 'Download';
+  }
   caixa.classList.remove('oculto');
 }
 async function checarAtualizacao(forcar = false, botao = null) {
@@ -490,14 +569,27 @@ async function checarAtualizacao(forcar = false, botao = null) {
   if (forcar && !r.disponivel) toast(`You are on the latest version (v${r.atual}).`);
 }
 $('btChecarAtualizacao').onclick = () => checarAtualizacao(true, $('btChecarAtualizacao'));
-$('btBaixarAtualizacao').onclick = () => chamar($('btBaixarAtualizacao'), 'abrirAtualizacao');
+$('btBaixarAtualizacao').onclick = async () => {
+  const r = infoAtualizacao;
+  const fase = r && r.progresso && r.progresso.fase;
+  if (r && r.auto && fase === 'pronto') {
+    $('btBaixarAtualizacao').disabled = true;
+    $('btBaixarAtualizacao').textContent = 'Restarting…';
+    if (!(await chamar(null, 'reiniciarAtualizacao'))) { $('btBaixarAtualizacao').disabled = false; mostrarAtualizacao(r); }
+  } else if (r && r.auto) {
+    const p = await chamar($('btBaixarAtualizacao'), 'instalarAtualizacao');
+    if (p) mostrarAtualizacao({ ...r, progresso: p });
+  } else chamar($('btBaixarAtualizacao'), 'abrirAtualizacao');
+};
 $('btIgnorarAtualizacao').onclick = async () => {
   const caixa = $('avisoAtualizacao');
   const versao = caixa.dataset.versao;
   caixa.classList.add('oculto');
+  clearTimeout(sondaT);
   if (versao) await chamar(null, 'ignorarAtualizacao', versao);
 };
 checarAtualizacao();
+setInterval(() => checarAtualizacao(), 6 * 60 * 60 * 1000);   // long-running apps still hear about releases
 
 // Used by build/verify-login-flow.js, which loads this page in a hidden window.
 export { render, salvarChave, checarAtualizacao };

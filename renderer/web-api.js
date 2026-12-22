@@ -6,7 +6,7 @@
     'montar', 'desmontar', 'instalarWinfsp', 'abrirUnidade', 'letras', 'backup', 'conversas', 'salvarSync', 'sincronizar',
     'buscarMudancas', 'reativarPasta', 'esquecerPasta', 'sair', 'abrirDados', 'opcoes', 'salvarOpcoes', 'escolherPastaCache',
     'validarChaveApi', 'salvarChaveApi', 'limparChaveApi', 'cifraLigar', 'cifraDesligar', 'cifraDesbloquear', 'cifraTrocar',
-    'verificarAtualizacao', 'ignorarAtualizacao', 'abrirAtualizacao'];
+    'verificarAtualizacao', 'ignorarAtualizacao', 'abrirAtualizacao', 'instalarAtualizacao', 'progressoAtualizacao', 'reiniciarAtualizacao'];
   const ouvintes = { estado: [], erro: [] };
   const api = { web: true };
   for (const nome of ACOES) {

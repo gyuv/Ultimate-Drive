@@ -163,7 +163,7 @@ class WebGateway {
 
   // ---------------------------------------------------------------- web app
   _erro(res, e) {
-    if (res.headersSent) { try { res.end(); } catch {} return; }
+    if (res.headersSent) { res.destroy(); return; }   // never let a cut transfer look complete
     const code = e.status || 500;
     res.writeHead(code, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ ok: false, error: e.message }));
@@ -202,7 +202,7 @@ class WebGateway {
 
     // public: login page assets, manifest, icons, service worker
     if (p === '/login' || p === '/login.html') return this._estatico(res, this.rendererDir, 'login.html');
-    if (['/manifest.webmanifest', '/sw.js', '/style.css', '/login.js'].includes(p)) return this._estatico(res, this.rendererDir, p.slice(1));
+    if (['/manifest.webmanifest', '/sw.js', '/style.css', '/login.js', '/theme.js'].includes(p)) return this._estatico(res, this.rendererDir, p.slice(1));
     if (p.startsWith('/assets/')) return this._estatico(res, this.assetsDir, p.slice(8));
     if (p === '/auth' && req.method === 'POST') {
       if (this._bloqueado(req)) return this._json(res, 429, { ok: false, error: 'Too many attempts. Wait a few minutes.' });
@@ -266,6 +266,12 @@ class WebGateway {
       for (const x of eng.index.nodes.values()) { if (x.path !== '/' && x.path.split('/').pop().toLowerCase().includes(q)) { out.push({ name: x.path.split('/').pop(), path: x.path, type: x.type, size: x.size || 0, mtime: x.mtime || 0 }); if (out.length >= 300) break; } }
       return this._json(res, 200, { ok: true, data: { items: out } });
     }
+    if (op === 'recent' && req.method === 'GET') {
+      const out = [];
+      for (const x of eng.index.nodes.values()) if (x.type === 'file') out.push({ name: x.path.split('/').pop(), path: x.path, type: x.type, size: x.size || 0, mtime: x.mtime || 0 });
+      out.sort((a, b) => b.mtime - a.mtime);
+      return this._json(res, 200, { ok: true, data: { items: out.slice(0, 200) } });
+    }
     // everything else goes to the local WebDAV server, which does the real Telegram work
     const metodo = { raw: req.method, mkdir: 'MKCOL', move: 'MOVE', copy: 'COPY' }[op.split('/')[0]];
     if (!metodo) return this._json(res, 404, { ok: false, error: 'Unknown file operation' });
@@ -285,6 +291,8 @@ class WebGateway {
       const h = { ...r.headers };
       if (metodo === 'GET' && u.searchParams.get('dl') === '1') h['content-disposition'] = `attachment; filename*=UTF-8''${encodeURIComponent(decodeURIComponent(alvo.split('/').pop()))}`;
       res.writeHead(r.statusCode, h); r.pipe(res);
+      r.on('aborted', () => res.destroy());
+      r.on('error', () => res.destroy());
     });
     fwd.on('error', (e) => this._erro(res, e));
     if (metodo === 'PUT') req.pipe(fwd); else { if (op.startsWith('raw/')) req.resume(); fwd.end(); }
@@ -304,8 +312,12 @@ class WebGateway {
     if (!eng.server) { res.writeHead(503, { 'Retry-After': '10' }); return res.end('Not signed in to Telegram yet.'); }
     const headers = { ...req.headers, authorization: `Bearer ${eng.token}` };
     delete headers.host;
-    const fwd = http.request({ host: '127.0.0.1', port: eng.server.port, method: req.method, path: req.url, headers }, (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });
-    fwd.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end(); });
+    const fwd = http.request({ host: '127.0.0.1', port: eng.server.port, method: req.method, path: req.url, headers }, (r) => {
+      res.writeHead(r.statusCode, r.headers); r.pipe(res);
+      r.on('aborted', () => res.destroy());
+      r.on('error', () => res.destroy());
+    });
+    fwd.on('error', () => { if (res.headersSent) return res.destroy(); res.writeHead(502); res.end(); });
     req.pipe(fwd);
     res.on('close', () => { if (!res.writableFinished) fwd.destroy(); });
   }

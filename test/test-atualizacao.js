@@ -63,7 +63,9 @@ ok('avaliar: offers only newer versions, honours "skip this version", rebuilds a
 // --- buscarRelease (injected fetch) -----------------------------------------------------------
 (async () => {
   const r = await A.buscarRelease({ fetchJson: async () => ({ tag_name: 'v0.11.0', html_url: 'https://x/y' }) });
-  assert.deepStrictEqual(r, { tag: 'v0.11.0', url: 'https://x/y' });
+  assert.deepStrictEqual(r, { tag: 'v0.11.0', url: 'https://x/y', assets: [] });
+  const r2 = await A.buscarRelease({ fetchJson: async () => ({ tag_name: 'v1.1.0', html_url: 'https://x/y', assets: [{ name: 'a.exe', browser_download_url: 'https://github.com/a.exe', size: 5 }, { name: 'bad' }] }) });
+  assert.deepStrictEqual(r2.assets, [{ name: 'a.exe', url: 'https://github.com/a.exe', size: 5 }]);
 
   const semUrl = await A.buscarRelease({ fetchJson: async () => ({ tag_name: 'v0.11.0' }) });
   assert.strictEqual(semUrl.url, A.URL_PREFIXO + 'v0.11.0', 'falls back to the release tag url');

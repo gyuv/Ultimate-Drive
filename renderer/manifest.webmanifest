@@ -1,12 +1,12 @@
 {
   "name": "Ultimate Drive",
-  "short_name": "UltimateDrive",
+  "short_name": "Ultimate Drive",
   "description": "Use Telegram as an unlimited drive on every device.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#070b12",
-  "theme_color": "#070b12",
+  "background_color": "#0c0d0f",
+  "theme_color": "#0c0d0f",
   "icons": [
     {
       "src": "/assets/icon-192.png",
